@@ -4,10 +4,13 @@ import { generateGame } from './generator.js';
 import { toBall } from './ball.js';
 
 const MATCH_ID = 'demo';
+// 2.5 s leaves a margin under the 3 s requirement
 const INTERVAL_MS = 2500;
+// Old games are deleted so the database doesn't fill up
 const KEEP_GAMES = 20;
 const script = generateGame();
 
+// Announces each saved ball; the WebSocket hub will listen here
 export const ballEvents = new EventEmitter();
 
 // works out the next ball from what is already saved, so restarts are safe
@@ -63,6 +66,7 @@ export function bowlNextBall() {
     return result;
 }
 
+// setTimeout after each ball, so slow saves never overlap
 export function startSimulator() {
     const tick = async () => {
         const started = Date.now();

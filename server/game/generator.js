@@ -11,6 +11,7 @@ function seeded(seed) {
     };
 }
 
+// Picks one outcome; the cut-off numbers are cumulative probabilities
 function delivery(random) {
     const none = { runs_bat: 0, extras: 0, extra_type: null, wicket_type: null };
     const r = random();
@@ -27,8 +28,10 @@ function delivery(random) {
     return { ...none, runs_bat: outcomes.find(([, upTo]) => x < upTo)[0] };
 }
 
+// Plays one innings until overs, wickets or the target run out
 function playInnings(innings, random, target) {
     const batting = TEAMS[innings - 1].players;
+    // the last five players of the other team take turns bowling
     const bowlers = TEAMS[2 - innings].players.slice(6);
     const balls = [];
     let striker = 0, nonStriker = 1, nextIn = 2;
@@ -53,7 +56,7 @@ function playInnings(innings, random, target) {
         if (d.wicket_type) {
             wickets++;
             striker = nextIn++;
-        } else if (d.runs_bat % 2 === 1 || d.extra_type === 'legbye') {
+        } else if (d.runs_bat % 2 === 1 || d.extra_type === 'legbye') { // odd runs and leg byes change the striker
             [striker, nonStriker] = [nonStriker, striker];
         }
         // batters swap ends when an over finishes
@@ -62,6 +65,7 @@ function playInnings(innings, random, target) {
     return { balls, runs };
 }
 
+// Same seed, same match: restarts stay consistent and commentary can be reused
 export function generateGame(seed = 2026) {
     const random = seeded(seed);
     const first = playInnings(1, random, Infinity);
