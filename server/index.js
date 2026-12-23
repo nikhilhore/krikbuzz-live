@@ -2,12 +2,17 @@ import 'dotenv/config';
 import express from 'express';
 import pg from 'pg';
 import { authRouter } from './routes/auth.js';
-import { requireAuth, requireRole } from './middleware/auth.js';
+import { matchesRouter } from './routes/matches.js';
+import { startSimulator } from './game/simulator.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-export const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+export const pool = new pg.Pool({
+    connectionString: process.env.DATABASE_URL,
+    connectionTimeoutMillis: 5000,
+    query_timeout: 5000,
+});
 
 pool.on('error', (err) => {
     console.error('Database pool error:', err.message);
@@ -21,9 +26,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', authRouter);
 
-app.post('/api/matches/:id/simulate', requireAuth, requireRole('admin'), async (req, res) => {
-    res.json({ ok: true });
-});
+app.use('/api/matches', matchesRouter);
 
 app.use((err, req, res, next) => {
     console.error(err);
@@ -33,4 +36,5 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
+    startSimulator();
 });
