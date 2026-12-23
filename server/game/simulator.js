@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import { pool } from '../index.js';
+import { pool } from '../db/index.js';
 import { generateGame } from './generator.js';
 import { toBall } from './ball.js';
 

@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { pool } from '../index.js';
+import { pool } from '../db/index.js';
+import { checkSignup } from '../utils/validate.js';
 
 export const authRouter = Router();
 
@@ -13,13 +14,8 @@ function reply(res, status, row) {
 }
 
 authRouter.post('/signup', async (req, res) => {
-    const { email, password, name } = req.body ?? {};
-
-    if (typeof email !== 'string' || !email.includes('@')
-        || typeof password !== 'string' || password.length < 8 || password.length > 72
-        || typeof name !== 'string' || !name.trim()) {
-        return res.status(400).json({ error: 'Valid email, name and 8-72 character password required' });
-    }
+    const { error, email, name, password } = checkSignup(req.body);
+    if (error) return res.status(400).json({ error });
 
     const hash = await bcrypt.hash(password, 10);
 

@@ -1,22 +1,15 @@
 import 'dotenv/config';
 import express from 'express';
-import pg from 'pg';
 import { authRouter } from './routes/auth.js';
 import { matchesRouter } from './routes/matches.js';
 import { startSimulator } from './game/simulator.js';
 
+for (const key of ['DATABASE_URL', 'JWT_SECRET']) {
+    if (!process.env[key]) throw new Error(`${key} is missing`);
+}
+
 const app = express();
 const PORT = process.env.PORT || 3000;
-
-export const pool = new pg.Pool({
-    connectionString: process.env.DATABASE_URL,
-    connectionTimeoutMillis: 5000,
-    query_timeout: 5000,
-});
-
-pool.on('error', (err) => {
-    console.error('Database pool error:', err.message);
-});
 
 app.use(express.json({ limit: '10kb' }));
 

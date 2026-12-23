@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { pool } from '../index.js';
+import { pool } from '../db/index.js';
 import { summarize } from '../game/rules.js';
 import { toBall } from '../game/ball.js';
 import { bowlNextBall } from '../game/simulator.js';
