@@ -4,7 +4,7 @@ export function checkSignup(body) {
     const { email, password, name } = body ?? {};
 
     const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
-    if (cleanEmail.length > 254 || !EMAIL.test(cleanEmail)) {
+    if (cleanEmail.length > 254 || !EMAIL.test(cleanEmail) || /\p{Cc}/u.test(cleanEmail)) {
         return { error: 'Enter a valid email address' };
     }
 

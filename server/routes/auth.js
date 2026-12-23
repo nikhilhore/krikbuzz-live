@@ -38,7 +38,7 @@ authRouter.post('/signup', async (req, res) => {
 authRouter.post('/login', async (req, res) => {
     const { email, password } = req.body ?? {};
 
-    if (typeof email !== 'string' || typeof password !== 'string') {
+    if (typeof email !== 'string' || typeof password !== 'string' || email.includes('\0')) {
         return res.status(400).json({ error: 'Email and password required' });
     }
 
