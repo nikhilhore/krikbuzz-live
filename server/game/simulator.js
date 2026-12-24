@@ -7,7 +7,8 @@ const MATCH_ID = 'demo';
 // 2.5 s leaves a margin under the 3 s requirement
 const INTERVAL_MS = 2500;
 // Old games are deleted so the database doesn't fill up
-const KEEP_GAMES = 20;
+// about 50 minutes of play: any reconnect within this gets every missed ball
+const KEEP_GAMES = 10;
 const script = generateGame();
 
 // Announces each saved ball; the WebSocket hub will listen here

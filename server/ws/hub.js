@@ -4,7 +4,7 @@ import { ballEvents } from '../game/simulator.js';
 import { toBall } from '../game/ball.js';
 
 const MATCH_ID = 'demo';
-const HISTORY_SIZE = 3000; // a little more than the 20 games kept in the database
+const HISTORY_SIZE = 1500; // a little more than the 10 games kept in the database
 const HEARTBEAT_MS = 30_000;
 const MAX_BUFFERED = 8 * 1024 * 1024; // drop clients that can't keep up
 
