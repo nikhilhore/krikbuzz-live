@@ -9,7 +9,8 @@ for (const key of ['DATABASE_URL', 'JWT_SECRET']) {
 }
 
 const PORT = process.env.PORT || 3000;
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, (err) => {
+    if (err) throw err;
     console.log(`Server is running on port ${PORT}`);
     startSimulator();
 });
