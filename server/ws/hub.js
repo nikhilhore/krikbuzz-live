@@ -32,6 +32,7 @@ export function attachHub(server) {
             console.error('WebSocket delivery failed:', err.message);
             client.ws.close(1011, 'Please reconnect');
         });
+        return client.queue;
     }
 
     wss.on('connection', (ws, req) => {
@@ -64,14 +65,21 @@ export function attachHub(server) {
     });
 
     ballEvents.on('ball', (ball) => {
+        const started = Date.now();
+        const deliveries = [];
         for (const client of clients) {
             if (client.matchId !== ball.match_id) continue;
-            enqueue(client, async () => {
+            deliveries.push(enqueue(client, async () => {
                 if (ball.seq <= client.lastSeq) return; // already sent by the replay
                 if (ball.seq > client.lastSeq + 1) await sendMissed(client); // fill a gap
                 else send(client, ball);
-            });
+            }));
         }
+        // shows in the logs whether a slow ball was the server's fault
+        Promise.all(deliveries).then(() => {
+            const ms = Date.now() - started;
+            if (ms > 500) console.warn(`Slow fan-out: ball ${ball.seq}, ${ms} ms, ${deliveries.length} fans`);
+        });
     });
 
     // remove connections that died without saying goodbye (lost network)
