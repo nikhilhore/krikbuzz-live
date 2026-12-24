@@ -89,4 +89,5 @@ export function attachHub(server) {
 
     wss.on('close', () => clearInterval(heartbeat));
     wss.on('error', (err) => console.error('WebSocket server error:', err.message));
+    return wss;
 }
