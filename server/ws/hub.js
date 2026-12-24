@@ -3,88 +3,84 @@ import { pool } from '../db/index.js';
 import { ballEvents } from '../game/simulator.js';
 import { toBall } from '../game/ball.js';
 
+const MATCH_ID = 'demo';
+const HISTORY_SIZE = 3000; // a little more than the 20 games kept in the database
 const HEARTBEAT_MS = 30_000;
 const MAX_BUFFERED = 8 * 1024 * 1024; // drop clients that can't keep up
 
 export function attachHub(server) {
     const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 1024 });
     const clients = new Set();
+    let history = []; // recent balls as { seq, text }, oldest first
 
-    function send(client, ball) {
-        if (client.ws.readyState !== client.ws.OPEN) return;
-        if (client.ws.bufferedAmount > MAX_BUFFERED) return client.ws.terminate();
-        client.ws.send(JSON.stringify(ball));
-        client.lastSeq = ball.seq;
-    }
+    const lastSeq = () => history.at(-1)?.seq ?? 0;
+    const remember = (ball) => history.push({ seq: ball.seq, text: JSON.stringify(ball) });
 
-    // everything this client hasn't received yet, oldest first
-    async function sendMissed(client) {
+    async function loadNewBalls() {
         const { rows } = await pool.query(
             'SELECT * FROM balls WHERE match_id = $1 AND seq > $2 ORDER BY seq',
-            [client.matchId, client.lastSeq]
+            [MATCH_ID, lastSeq()]
         );
-        for (const row of rows) send(client, toBall(row));
+        rows.forEach((row) => remember(toBall(row)));
     }
 
-    // each client has its own queue, so a live ball can't overtake the replay
-    function enqueue(client, task) {
-        client.queue = client.queue.then(task).catch((err) => {
-            console.error('WebSocket delivery failed:', err.message);
-            client.ws.close(1011, 'Please reconnect');
-        });
-        return client.queue;
+    // new balls and new fans are handled one at a time, so nothing can overtake
+    let queue = Promise.resolve();
+    function enqueue(task) {
+        queue = queue.then(task).catch((err) => console.error('WebSocket hub error:', err.message));
     }
+
+    // send a fan everything they haven't had yet, straight from memory
+    function flush(client) {
+        if (client.ws.readyState !== client.ws.OPEN) return;
+        if (client.ws.bufferedAmount > MAX_BUFFERED) return client.ws.terminate();
+        let i = history.length;
+        while (i > 0 && history[i - 1].seq > client.lastSeq) i--;
+        for (; i < history.length; i++) {
+            client.ws.send(history[i].text);
+            client.lastSeq = history[i].seq;
+        }
+    }
+
+    // read the database once at startup, not once per fan
+    enqueue(loadNewBalls);
 
     wss.on('connection', (ws, req) => {
         // without this handler, one broken socket could crash the server
         ws.on('error', (err) => console.error('Socket error:', err.message));
-
-        const params = new URL(req.url, 'http://localhost').searchParams;
-        const matchId = params.get('matchId');
-        const since = params.has('since') ? Number(params.get('since')) : null;
-        const validSince = since === null || (Number.isInteger(since) && since >= 0 && since <= 2147483647);
-        if (!matchId || !validSince) return ws.close(1008, 'Bad matchId or since');
-
-        const client = { ws, matchId, lastSeq: since ?? 0, queue: Promise.resolve() };
-        // join BEFORE reading the database, so no ball can slip in between
-        clients.add(client);
         ws.isAlive = true;
         ws.on('pong', () => { ws.isAlive = true; });
-        ws.on('close', () => clients.delete(client));
 
-        enqueue(client, async () => {
-            const { rows: [match] } = await pool.query(
-                `SELECT (SELECT coalesce(max(seq), 0) FROM balls WHERE match_id = $1) AS last_seq
-           FROM matches WHERE id = $1`,
-                [matchId]
-            );
-            if (!match) return ws.close(1008, 'Match not found');
-            if (since === null) client.lastSeq = match.last_seq; // live balls only
-            else await sendMissed(client);
+        const params = new URL(req.url, 'http://localhost').searchParams;
+        const since = params.has('since') ? Number(params.get('since')) : null;
+        const validSince = since === null || (Number.isInteger(since) && since >= 0 && since <= 2147483647);
+        if (!validSince) return ws.close(1008, 'Bad since');
+        if (params.get('matchId') !== MATCH_ID) return ws.close(1008, 'Match not found');
+
+        enqueue(() => {
+            if (ws.readyState !== ws.OPEN) return; // left while waiting
+            const client = { ws, lastSeq: since ?? lastSeq() };
+            clients.add(client);
+            ws.on('close', () => clients.delete(client));
+            flush(client);
         });
     });
 
     ballEvents.on('ball', (ball) => {
         const started = Date.now();
-        const deliveries = [];
-        for (const client of clients) {
-            if (client.matchId !== ball.match_id) continue;
-            deliveries.push(enqueue(client, async () => {
-                if (ball.seq <= client.lastSeq) return; // already sent by the replay
-                if (ball.seq > client.lastSeq + 1) await sendMissed(client); // fill a gap
-                else send(client, ball);
-            }));
-        }
-        // shows in the logs whether a slow ball was the server's fault
-        Promise.all(deliveries).then(() => {
+        enqueue(async () => {
+            if (history.length && ball.seq === lastSeq() + 1) remember(ball);
+            else if (ball.seq > lastSeq()) await loadNewBalls(); // fill a gap
+            history = history.slice(-HISTORY_SIZE);
+            clients.forEach(flush);
             const ms = Date.now() - started;
-            if (ms > 500) console.warn(`Slow fan-out: ball ${ball.seq}, ${ms} ms, ${deliveries.length} fans`);
+            if (ms > 500) console.warn(`Slow fan-out: ball ${ball.seq}, ${ms} ms, ${clients.size} fans`);
         });
     });
 
     // remove connections that died without saying goodbye (lost network)
     const heartbeat = setInterval(() => {
-        for (const { ws } of clients) {
+        for (const ws of wss.clients) {
             if (!ws.isAlive) { ws.terminate(); continue; }
             ws.isAlive = false;
             ws.ping();
