@@ -2,11 +2,12 @@
 import express from 'express';
 import { authRouter } from './routes/auth.js';
 import { matchesRouter } from './routes/matches.js';
+import { join } from 'node:path';
 
 export const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '10kb' }));
-
+app.use(express.static(join(import.meta.dirname, '../client/dist')));
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', authRouter);
 app.use('/api/matches', matchesRouter);
