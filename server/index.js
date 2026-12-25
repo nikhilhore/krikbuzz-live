@@ -2,6 +2,7 @@
 import 'dotenv/config';
 import { app } from './app.js';
 import { startSimulator } from './game/simulator.js';
+import { startScoring } from './game/scoring.js';
 import { attachHub } from './ws/hub.js';
 
 for (const key of ['DATABASE_URL', 'JWT_SECRET']) {
@@ -15,3 +16,4 @@ const server = app.listen(PORT, (err) => {
     startSimulator();
 });
 attachHub(server);
+startScoring();
