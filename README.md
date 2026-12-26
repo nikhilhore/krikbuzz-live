@@ -62,6 +62,17 @@ npm --prefix client run build
 cd server && npm start
 ```
 
+`server/.env.example`:
+
+```
+DATABASE_URL=postgresql://localhost:5432/krikbuzz
+JWT_SECRET=replace-with-a-long-random-string
+GEMINI_API_KEY=google-gemini-api-key
+GEMINI_MODEL=gemini-3.5-flash-lite
+AI_ENABLED=true
+PORT=3000
+```
+
 | Variable | Purpose |
 |---|---|
 | `DATABASE_URL` | PostgreSQL connection string |
