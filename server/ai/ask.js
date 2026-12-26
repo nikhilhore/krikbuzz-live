@@ -122,6 +122,7 @@ export function buildAnswer(intent, question, balls) {
     return `Top scorer: ${list.filter((s) => s.runs === best).map(knock).join('; ')}.`;
   }
   if (intent === 'top_bowler') {
+    // "Mumbai's best bowler" means the innings in which Mumbai bowled, not batted
     const teamNamed = /mumbai|mavericks|pune|panthers/i.test(question);
     const bowled = teamNamed ? balls.filter((b) => b.innings !== asked) : pool;
     const [best] = bowling(bowled).sort((a, b) => b.wickets - a.wickets || a.runs - b.runs);

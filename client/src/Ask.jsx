@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { api } from './api.js';
 
 const EXAMPLES = ['Who is the top scorer?', 'What is the score?', 'Who is the best bowler?'];
@@ -20,28 +20,49 @@ export default function Ask({ auth, onExpired }) {
   const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
+  const stopListening = useRef(null);
 
   function listen() {
+    window.speechSynthesis?.cancel(); // don't listen while the last answer is being read out
     const recognition = new Recognition();
     recognition.lang = 'en-IN';
     recognition.interimResults = true; // show the words while the fan speaks
     let heard = '';
     let problem = '';
-    recognition.onresult = (event) => {
-      heard = event.results[0][0].transcript;
-      setQuestion(heard);
-    };
-    recognition.onerror = (event) => { problem = event.error; };
-    // ask only once the browser has finished listening
-    recognition.onend = () => {
+    let done = false;
+
+    // runs once, even if the browser never says it has stopped listening
+    function finish() {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      recognition.onresult = recognition.onerror = recognition.onend = null;
+      recognition.abort(); // releases the microphone for the next question
+      stopListening.current = null;
       setListening(false);
       if (heard) return ask(heard, true);
       setReply(`${VOICE_HELP[problem] ?? 'Didn’t catch that. Try again or type your question.'}${problem ? ` (${problem})` : ''}`);
+    }
+    const timer = setTimeout(finish, 8000);
+
+    recognition.onresult = (event) => {
+      heard = event.results[0][0].transcript;
+      setQuestion(heard);
+      if (event.results[0].isFinal) finish();
     };
+    recognition.onerror = (event) => { problem = event.error; finish(); };
+    recognition.onend = finish;
+
+    stopListening.current = finish;
     setQuestion('');
     setReply('');
     setListening(true);
-    recognition.start();
+    try {
+      recognition.start();
+    } catch {
+      problem = 'could-not-start';
+      finish();
+    }
   }
 
   async function ask(text, spoken = false) {
@@ -81,8 +102,9 @@ export default function Ask({ auth, onExpired }) {
             <button disabled={busy}>Ask</button>
           </form>
           {Recognition && (
-            <button type="button" className="voice" disabled={busy || listening} onClick={listen}>
-              {listening ? 'Listening…' : '🎤 Ask by voice'}
+            <button type="button" className="voice" disabled={busy}
+              onClick={() => (listening ? stopListening.current?.() : listen())}>
+              {listening ? 'Listening… tap to stop' : '🎤 Ask by voice'}
             </button>
           )}
           <p className="answer" role="status">{busy ? 'Checking the scorebook…' : reply}</p>
