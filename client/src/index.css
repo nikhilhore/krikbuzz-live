@@ -45,3 +45,8 @@ button.link { background: none; color: #10402f; padding: 0.25rem; text-decoratio
 .chat li { padding: 0.35rem 0; border-top: 1px solid #cfd8d3; }
 .send { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
 .send input { flex: 1; min-width: 0; }
+
+.examples { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; }
+.answer { margin-top: 0.5rem; font-weight: 600; }
+.feed .commentary { color: #14211c; }
+.voice { margin-top: 0.5rem; }

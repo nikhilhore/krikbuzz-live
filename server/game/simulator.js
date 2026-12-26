@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { pool } from '../db/index.js';
 import { generateGame } from './generator.js';
 import { toBall } from './ball.js';
+import { commentaryFor } from '../ai/commentary.js';
 
 const MATCH_ID = 'demo';
 // 2.5 s leaves a margin under the 3 s requirement
@@ -11,7 +12,7 @@ const INTERVAL_MS = 2500;
 const KEEP_GAMES = 10;
 const script = generateGame();
 
-// Announces each saved ball; the WebSocket hub will listen here
+// Announces each saved ball; the WebSocket hub listens here
 export const ballEvents = new EventEmitter();
 
 // works out the next ball from what is already saved, so restarts are safe
@@ -39,10 +40,10 @@ async function saveNextBall() {
     const b = script[index];
     const { rows: [row] } = await pool.query(
         `INSERT INTO balls (match_id, seq, game_no, innings, over_no, ball_no, batter, bowler,
-                        runs_bat, extras, extra_type, wicket_type, player_out)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
+                        runs_bat, extras, extra_type, wicket_type, player_out, commentary)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
         [MATCH_ID, seq, gameNo, b.innings, b.over_no, b.ball_no, b.batter, b.bowler,
-            b.runs_bat, b.extras, b.extra_type, b.wicket_type, b.player_out]
+            b.runs_bat, b.extras, b.extra_type, b.wicket_type, b.player_out, commentaryFor(b)]
     );
 
     // at the start of a new game, delete very old ones

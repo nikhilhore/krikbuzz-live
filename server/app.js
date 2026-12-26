@@ -5,6 +5,7 @@ import { authRouter } from './routes/auth.js';
 import { matchesRouter } from './routes/matches.js';
 import { predictionsRouter } from './routes/predictions.js';
 import { chatRouter } from './routes/chat.js';
+import { askRouter } from './routes/ask.js';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -18,6 +19,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/matches', matchesRouter);
 app.use('/api/matches', predictionsRouter);
 app.use('/api/matches', chatRouter);
+app.use('/api/matches', askRouter);
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
 // last stop for errors: log the details, but don't leak them to the user

@@ -4,6 +4,8 @@ import { app } from './app.js';
 import { startSimulator } from './game/simulator.js';
 import { startScoring } from './game/scoring.js';
 import { attachHub } from './ws/hub.js';
+import { startCommentary } from './ai/commentary.js';
+import { generateGame } from './game/generator.js';
 
 for (const key of ['DATABASE_URL', 'JWT_SECRET']) {
     if (!process.env[key]) throw new Error(`${key} is missing`);
@@ -17,3 +19,4 @@ const server = app.listen(PORT, (err) => {
 });
 attachHub(server);
 startScoring();
+startCommentary(generateGame()).catch((err) => console.error('Commentary setup failed:', err.message));

@@ -2,7 +2,7 @@
 export const aiAvailable = () => Boolean(process.env.GEMINI_API_KEY) && process.env.AI_ENABLED !== 'false';
 
 // Sends instructions and data, and returns the model's JSON reply
-export async function askModel(system, input) {
+export async function askModel(system, input, timeoutMs = 4000) {
   const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
@@ -12,7 +12,7 @@ export async function askModel(system, input) {
       contents: [{ role: 'user', parts: [{ text: input }] }],
       generationConfig: { temperature: 0, responseMimeType: 'application/json' },
     }),
-    signal: AbortSignal.timeout(4000), // never leave a fan waiting
+    signal: AbortSignal.timeout(timeoutMs), // never wait for ever
   });
   if (!res.ok) throw new Error(`Gemini ${res.status}`);
 

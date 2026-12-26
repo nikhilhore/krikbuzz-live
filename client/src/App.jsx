@@ -4,6 +4,7 @@ import { session } from './api.js';
 import Account from './Account.jsx';
 import { Predict, Leaderboard } from './Predictions.jsx';
 import Chat from './Chat.jsx';
+import Ask from './Ask.jsx';
 import { summarize, isLegal, OVERS } from '../../server/game/rules.js';
 import { TEAMS } from '../../server/game/teams.js';
 
@@ -105,6 +106,8 @@ export default function App() {
 
           <Leaderboard overKey={`${last.game_no}-${last.innings}-${last.over}`} />
 
+          <Ask auth={auth} onExpired={() => changeAuth(null)} />
+
           <Chat live={chat} status={status} auth={auth} onExpired={() => changeAuth(null)} />
 
           <section aria-labelledby="feed">
@@ -116,7 +119,8 @@ export default function App() {
                   <Mark ball={b} />
                   <div>
                     <strong>{describe(b).text}</strong>
-                    <p>{b.commentary ?? `${b.bowler} to ${b.batter}`}</p>
+                    {b.commentary && <p className="commentary">{b.commentary}</p>}
+                    <p>{b.bowler} to {b.batter}</p>
                   </div>
                 </li>
               ))}
